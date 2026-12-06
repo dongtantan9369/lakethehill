@@ -43,12 +43,12 @@ a{color:inherit}
 .curtain.on{opacity:1}
 
 /* 고정 장면 */
-.scene{position:relative;height:calc((1 + (var(--len) - 1)*var(--pace))*100vh);height:calc((1 + (var(--len) - 1)*var(--pace))*100svh)}
-.pin{position:sticky;top:0;height:100vh;height:100lvh;overflow:hidden;contain:layout paint style}
-.rest{height:calc(var(--gap)*100vh);height:calc(var(--gap)*100svh);display:flex;justify-content:center;align-items:center}
+.scene{position:relative;height:calc((1 + (var(--len) - 1)*var(--pace))*100vh);height:calc((1 + (var(--len) - 1)*var(--pace))*calc(var(--u)*100))}
+.pin{position:sticky;top:0;height:100vh;height:calc(var(--u)*100);overflow:hidden;contain:layout paint style}
+.rest{height:calc(var(--gap)*100vh);height:calc(var(--gap)*calc(var(--u)*100));display:flex;justify-content:center;align-items:center}
 .rest i{width:1px;height:64%;background:linear-gradient(180deg,rgba(207,174,116,0),var(--gold) 50%,rgba(207,174,116,0));will-change:transform}
 .js .rest i{transform:scaleY(0)}
-.safe{position:absolute;left:0;right:0;top:0;height:100vh;height:100svh;padding:0 var(--gut)}
+.safe{position:absolute;left:0;right:0;top:0;height:100vh;height:calc(var(--u)*100);padding:0 var(--gut)}
 
 /* 움직이는 큰 글씨 */
 .kin{font-weight:800;font-size:clamp(34px,10.2vw,80px);line-height:1.14;letter-spacing:-.045em;color:#fff}
@@ -130,7 +130,7 @@ html:not(.js) #hair{display:none}
 
 /* ── 189 ── */
 #s189 .safe{display:flex;flex-direction:column;justify-content:center;gap:18px;padding-bottom:70px}
-#cv{width:100%;height:min(40svh,330px)}
+#cv{width:100%;height:min(calc(var(--u)*40),330px)}
 .cnt strong,.dist b,.wc,.unit h3,.tower li b,.type b{font-variation-settings:"opsz" 14}
 .cnt{display:flex;align-items:baseline;gap:8px;font-family:var(--num);color:var(--gold2)}
 .cnt strong{font-size:clamp(84px,25vw,170px);font-weight:500;line-height:.9;letter-spacing:-.03em;font-variant-numeric:lining-nums tabular-nums}
@@ -140,7 +140,7 @@ html:not(.js) #hair{display:none}
 
 /* ── 철도 ── */
 #rail .safe{display:flex;flex-direction:column;justify-content:center;gap:10px;padding-bottom:70px}
-#rail svg{width:100%;height:min(52svh,470px);overflow:hidden}
+#rail svg{width:100%;height:min(calc(var(--u)*52),470px);overflow:hidden}
 #rail text{font-family:var(--sans);fill:#a9b9bd;font-size:12.5px;font-weight:500}
 #rail .big{font-size:19px;font-weight:800;fill:#fff}
 .tags{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:#b9c3c4}
@@ -175,15 +175,15 @@ html:not(.js) #hair{display:none}
 .maps+.fine{margin-top:14px}
 
 /* ── 특징 카드 ── */
-#feat{display:flex;flex-direction:column;gap:calc(var(--hold)*100vh);gap:calc(var(--hold)*100svh)}
+#feat{display:flex;flex-direction:column;gap:calc(var(--hold)*100vh);gap:calc(var(--hold)*calc(var(--u)*100))}
 #feat::after{content:""}
 .fc .dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none;will-change:opacity}
-.fc{position:sticky;top:0;flex:none;will-change:transform;min-height:100vh;min-height:100lvh;padding:64px var(--gut) 110px;display:flex;flex-direction:column;justify-content:center;gap:22px;border-radius:26px 26px 0 0;transform-origin:50% 0;overflow:hidden}
+.fc{position:sticky;top:0;flex:none;will-change:transform;min-height:100vh;min-height:calc(var(--u)*100);padding:64px var(--gut) 110px;display:flex;flex-direction:column;justify-content:center;gap:22px;border-radius:26px 26px 0 0;transform-origin:50% 0;overflow:hidden}
 .fc.iv{background:var(--ivory);color:var(--txt)}.fc.iv .kin{color:var(--ink)}.fc.iv .body{color:#545b5d}
 .fc.dk{background:radial-gradient(120% 70% at 80% 10%,#14404f,var(--ink2) 60%)}
 .fc.dk:last-of-type{background:linear-gradient(0deg,var(--ink) 4%,rgba(4,18,26,0) 40%),radial-gradient(120% 70% at 80% 10%,#14404f,var(--ink2) 60%)}
 .fc.gd{background:linear-gradient(160deg,#d9bd88,#b58d4e)}.fc.gd .kin{color:var(--ink)}.fc.gd .body{color:#2c2412}
-.fc svg{width:100%;height:min(42svh,360px);overflow:visible}
+.fc svg{width:100%;height:min(calc(var(--u)*42),360px);overflow:visible}
 .fc svg,#rail svg{will-change:transform}
 .fc svg text{font-family:var(--sans);font-weight:700;font-size:13px}
 .fc .num{font-family:var(--num);font-weight:500}
@@ -211,7 +211,7 @@ html:not(.js) #hair{display:none}
 .unit header{position:relative;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .unit h3{font-family:var(--num);font-weight:500;font-size:58px;line-height:1;color:var(--gold2)}
 .unit header p{font-size:15px;color:#cfd8d9;text-align:right;line-height:1.45}
-.uview{position:relative;height:44svh;perspective:1100px}
+.uview{position:relative;height:calc(var(--u)*44);perspective:1100px}
 .uview img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .uview::before{content:"";position:absolute;left:6%;right:6%;bottom:2%;height:34%;background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.5),rgba(0,0,0,0))}
 .live .uview img,.live .ubig{will-change:transform,opacity}
@@ -225,7 +225,7 @@ html:not(.js) .uview .plan{display:none}
 
 /* ── 무상 품목 ── */
 #opt .safe{display:flex;flex-direction:column;justify-content:center;padding-bottom:70px}
-.wheel{position:relative;height:46svh;perspective:800px;margin:8px 0}
+.wheel{position:relative;height:calc(var(--u)*46);perspective:800px;margin:8px 0}
 .wheel ul{position:absolute;inset:0;transform-style:preserve-3d;list-style:none;padding:0}
 .wheel li{position:absolute;left:0;right:0;top:50%;height:64px;margin-top:-32px;display:flex;flex-direction:column;justify-content:center;font-weight:800;font-size:clamp(31px,9vw,58px);letter-spacing:-.04em;line-height:1.1;color:#fff;backface-visibility:hidden}
 .wheel li.now{color:#f1dfb8}
@@ -238,12 +238,12 @@ html:not(.js) .wheel{height:auto}html:not(.js) .wheel ul,html:not(.js) .wheel li
 
 /* ── 사진 ── */
 #gal .pin{perspective:1100px}
-#gal .kin{position:absolute;left:var(--gut);right:var(--gut);top:7svh;z-index:30;text-align:center}
-#gal figure{position:absolute;left:50%;top:50svh;margin:0;width:min(82vw,860px);height:min(54svh,600px);transform:translate(-50%,-50%)}
+#gal .kin{position:absolute;left:var(--gut);right:var(--gut);top:calc(var(--u)*7);z-index:30;text-align:center}
+#gal figure{position:absolute;left:50%;top:calc(var(--u)*50);margin:0;width:min(82vw,860px);height:min(calc(var(--u)*54),600px);transform:translate(-50%,-50%)}
 #gal figure img{width:100%;height:100%;object-fit:cover}
 .live figure{will-change:transform,opacity}
 html:not(.js) #gal figure:not(:first-child){display:none}
-#gcap{position:absolute;left:0;right:0;top:79svh;text-align:center;font-size:15px;color:#dfe6e6}
+#gcap{position:absolute;left:0;right:0;top:calc(var(--u)*79);text-align:center;font-size:15px;color:#dfe6e6}
 #gcap small{display:block;color:#8fa1a6;font-size:12.5px}
 
 /* ── 건물 구성, 개요 ── */
@@ -327,6 +327,11 @@ footer div{max-width:564px;margin:0 auto}footer p{margin:0 0 10px}footer b{color
 .sticky.only .tel small{font-size:14px}
 .sticky.hide{transform:translateY(130%)}
 html:not(.js) .sticky.hide{transform:none}
+/* 화면 높이 단위 --u: 스마트폰에서는 처음 잰 높이로 묶어 둔다(motion.js). 카카오톡 같은 앱 안 브라우저는 주소 띠가 들락날락할 때마다 화면 높이가 바뀌어서, 그대로 쓰면 페이지 길이가 변해 보던 자리가 밀린다 */
+:root{--u:1vh}
+@supports (height:1svh){:root{--u:1svh}}
+html.gest .pin{height:max(calc(var(--u)*100),100dvh)}
+html.gest .flow{padding-top:clamp(110px,calc(var(--u)*18),170px);padding-bottom:clamp(110px,calc(var(--u)*18),170px)}html.gest .mq{padding:calc(var(--u)*11) 0}html.gest .present{padding-top:calc(var(--u)*24);padding-bottom:calc(var(--u)*24)}
 /* 손가락: 스마트폰에서는 움직임을 홈페이지가 직접 조절 (PC 는 그대로) */
 html.gest #gal{--len:6.2!important}
 html.gest,html.gest body{touch-action:none;overflow-anchor:none}
@@ -340,7 +345,7 @@ html.gest,html.gest body{touch-action:none;overflow-anchor:none}
 @keyframes sp{to{transform:rotate(360deg)}}
 
 /* 낮은 휴대폰 */
-@media (max-height:640px){#rail svg{height:43svh}.uview{height:38svh}#cv{height:32svh}.kin{font-size:clamp(28px,8.6vw,60px)}.uspec dd{font-size:16px}.unit h3{font-size:44px}}
+@media (max-height:640px){#rail svg{height:calc(var(--u)*43)}.uview{height:calc(var(--u)*38)}#cv{height:calc(var(--u)*32)}.kin{font-size:clamp(28px,8.6vw,60px)}.uspec dd{font-size:16px}.unit h3{font-size:44px}}
 /* 컴퓨터 */
 @media (min-width:860px) and (min-aspect-ratio:1/1){
   :root{--gut:6vw}
@@ -359,7 +364,7 @@ html.gest,html.gest body{touch-action:none;overflow-anchor:none}
   .unit .safe{display:grid;grid-template-columns:.8fr 1.2fr;grid-template-rows:auto auto;align-content:center;column-gap:5vw}
   .uview{grid-column:2;grid-row:1/3;height:72vh}.unit header{display:block;align-self:end}.unit header p{text-align:left;margin-top:10px;font-size:18px}.unit h3{font-size:110px}.ubig{font-size:30vw;top:18%}.uspec{align-self:start;margin-top:20px}
   .present{padding:24vh var(--gut)}
-  #gal .kin{font-size:46px;top:5svh}#gal figure{top:49svh;height:56svh}#gal .kin .ln{display:inline-block;margin-right:.25em}
+  #gal .kin{font-size:46px;top:calc(var(--u)*5)}#gal figure{top:calc(var(--u)*49);height:calc(var(--u)*56)}#gal .kin .ln{display:inline-block;margin-right:.25em}
   .spec,.tower{max-width:760px;margin-left:auto;margin-right:auto}
 }
 @media (prefers-reduced-motion:reduce){.kin .g,.btn-gold::after,.air{animation:none!important}.js .kin .ln>b,.js .rv,.js .dr,.js .tower li,.js .pop,.js .slide,.js .lift{transition-duration:.01s;transition-delay:0s}}
@@ -625,6 +630,17 @@ const hold=(r,k=.24)=>{const b=Math.floor(r);return b+eio(seg(r-b,k,1-k))};   //
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const PHONE='ontouchstart' in window&&(matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<820);   // 손가락 조절은 스마트폰에서만. 컴퓨터는 보통 페이지처럼
 const root=document.documentElement;
+/* 스마트폰: 화면 높이 단위를 처음 높이로 묶어 둠. 가로가 바뀔 때(돌렸을 때)만 다시 잰다 */
+let UH=0, UW=0; const unit=()=>{UW=window.innerWidth; UH=window.innerHeight; root.style.setProperty('--u',(UH/100)+'px')};
+/* 띠가 숨겨진 채 열렸다가 나중에 띠가 나오면 화면 아래가 가려진다. 그때 한 번만 작은 높이로 맞추고, 보던 자리는 그대로 지킨다(글자판이 올라온 것은 훨씬 많이 줄어드니 무시) */
+function fit(){
+  const h=window.innerHeight, a=document.activeElement;
+  if(zoomed||!ready||(a&&a.matches&&a.matches('.inp'))||h>UH*.97||h<UH*.78) return;
+  const kids=[...document.querySelector('#page').children], y=root.scrollTop, box=e=>{const b=e.getBoundingClientRect();return [b.top+root.scrollTop,b.height||1]};
+  const e=kids.find(k=>{const [o,l]=box(k);return y>=o&&y<o+l}), f=e?(y-box(e)[0])/box(e)[1]:0;
+  unit(); if(e){ const [o,l]=box(e); root.scrollTop=o+f*l } move=null; drag=null; measure();
+}
+if(PHONE){ unit(); addEventListener('resize',()=>{if(Math.abs(window.innerWidth-UW)>2) unit(); else fit()}) }
 const SITE={"hero": {"size": [1800, 2628], "window": [860, 1370], "rowTop": [1, 2, 4, 0], "rowBottom": [2, 0, 1, 4]}, "grid": {"rows": 9, "cols": 21, "unit": "실", "alt": "불 켜진 창 189개. 59A 153실, 59B 18실, 44C 18실", "text": "불빛 하나가 한 집이에요. <b>4층부터 12층까지, 층마다 21실</b>입니다.", "types": [{"count": 153, "text": "<b>59A</b> 전용 59.79㎡. 방 둘에 거실, 가장 많은 타입이에요."}, {"count": 18, "cols": [7, 12], "text": "<b>59B</b> 전용 59.65㎡. 방, 거실, 방이 나란하고 발코니가 가장 넓어요."}, {"count": 18, "cols": [19, 20], "text": "<b>44C</b> 전용 44.30㎡. 혼자 살기 좋은 투룸이에요."}]}, "rail": {"home": [268, 208], "stations": [["인덕원 방면", 0.07, 14, 6], ["수원월드컵경기장", 0.385, -14, 4, "end"], ["원천", 0.62, -4, 26, "middle"], ["영통", 0.865, 14, 4], ["동탄 방면", 0.965, 14, 0]]}};   // site.json 에서 들어온 값
 const set=(el,k,v)=>{const c=el._st||(el._st={}); if(c[k]!==v){c[k]=v;el.style[k]=v}};
 
@@ -633,7 +649,7 @@ const scenes=[], flows=[], measures=[], stopFns=[], stops=[], vv=window.visualVi
 const topOf=el=>el.getBoundingClientRect().top+Y;
 function measure(){
   if(zoomed) return;
-  Y=root.scrollTop; VW=root.clientWidth; VH=$('#hero .pin').offsetHeight; MAX=Math.max(1,root.scrollHeight-root.clientHeight);
+  Y=root.scrollTop; VW=root.clientWidth; VH=PHONE?UH:$('#hero .pin').offsetHeight; MAX=Math.max(1,root.scrollHeight-root.clientHeight);
   for(const m of measures) m();
   for(const s of scenes){s.top=topOf(s.el); s.h=s.el.offsetHeight||1; s.key=null; s.on=undefined}
   /* 멈출 자리: 정보 하나가 다 보이는 구간 [a~b]. 손가락으로 날리면 다음 구간까지만 간다 */
@@ -706,7 +722,7 @@ function letGo(v){   // 손가락을 뗌. v=1000분의 1초에 움직인 거리(
     frozen=$$('.pin,.fc').filter(e=>{const r=e.getBoundingClientRect();return r.bottom>0&&r.top<SH()}).map(e=>{const was=[e,e.style.position,e.style.top],a=e.getBoundingClientRect().top; e.style.position='relative';e.style.top='0px'; e.style.top=(a-e.getBoundingClientRect().top)+'px'; return was});
     root.classList.add('zoomed');
   };
-  const shut=()=>{ cancelAnimationFrame(run); s=1;x=y=0; pg.style.transform=pg.style.transformOrigin=''; frozen.forEach(([e,p,t])=>{e.style.position=p;e.style.top=t}); frozen=[]; root.classList.remove('zoomed','pinching','crisp'); sharp(false); root.scrollTop=Y; zoomed=false };
+  const shut=()=>{ cancelAnimationFrame(run); s=1;x=y=0; pg.style.transform=pg.style.transformOrigin=''; frozen.forEach(([e,p,t])=>{e.style.position=p;e.style.top=t}); frozen=[]; root.classList.remove('zoomed','pinching','crisp'); sharp(false); root.scrollTop=Y; zoomed=false; if(Math.abs(root.clientWidth-VW)>2) measure(); else fit() };
   const anim=(ms,to,end)=>{ cancelAnimationFrame(run); const a=[s,x,y]; let t0=0; const go=n=>{ if(!t0) t0=n; const k=eo(clamp((n-t0)/ms)); s=mix(a[0],to[0],k);x=mix(a[1],to[1],k);y=mix(a[2],to[2],k); put(); if(k<1) run=requestAnimationFrame(go); else if(end) end() }; run=requestAnimationFrame(go) };
   const back=()=>{ if(zoomed) anim(260,[1,0,0],shut) };
   const rest=()=>{ if(s<1.15) back(); else { root.classList.remove('pinching'); root.classList.add('crisp'); sharp(true) } };   // 거의 줄였으면 원래대로
@@ -751,7 +767,7 @@ function letGo(v){   // 손가락을 뗌. v=1000분의 1초에 움직인 거리(
 })();
 /* 흘러가는 부분(목록·지도·건물)의 멈출 자리 */
 stopFns.push(()=>{
-  const h=window.innerHeight-($('#sticky').offsetHeight||72), out=[], box=els=>{const r=els.map(e=>e.getBoundingClientRect()); return [Math.min(...r.map(v=>v.top))+Y,Math.max(...r.map(v=>v.bottom))+Y]};
+  const h=(PHONE?UH:window.innerHeight)-($('#sticky').offsetHeight||72), out=[], box=els=>{const r=els.map(e=>e.getBoundingClientRect()); return [Math.min(...r.map(v=>v.top))+Y,Math.max(...r.map(v=>v.bottom))+Y]};
   const add=els=>{ if(!els.length) return; const [t,b]=box(els); if(b-t<=h-24) return out.push((t+b)/2-h/2); for(let y=t-44;;y+=h*.72){ if(y>=b-h+44-h*.2){out.push(b-h+44);break} out.push(y) } };
   $$('.flow').forEach(f=>{const k=[...f.children],i=k.findIndex(e=>e.matches('.spec')); if(i<0) add(k); else{add(k.slice(0,i));add(k.slice(i))}});
   $$('#mq').forEach(e=>add([e])); $$('.present').forEach(e=>add([...e.children]));
