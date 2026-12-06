@@ -29,6 +29,7 @@
   --pace:1;   /* 장면 하나를 보는 길이 */
   --gap:.5;   /* 장면과 장면 사이 쉬는 간격 (화면 높이의 몇 배) */
   --hold:.8;  /* 특징 카드 한 장에 머무는 길이 */
+  --flick:1;  /* 손가락으로 날렸을 때 넘어가는 시간 (크게 하면 더 천천히) */
   --bar:72px; /* 아래에 늘 떠 있는 띠 높이 */
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -326,6 +327,13 @@ footer div{max-width:564px;margin:0 auto}footer p{margin:0 0 10px}footer b{color
 .sticky.only .tel small{font-size:14px}
 .sticky.hide{transform:translateY(130%)}
 html:not(.js) .sticky.hide{transform:none}
+/* 손가락: 스마트폰에서는 움직임을 홈페이지가 직접 조절 (PC 는 그대로) */
+html.gest #gal{--len:6.2!important}
+html.gest,html.gest body{touch-action:none;overflow-anchor:none}
+.pinching #page{will-change:transform}
+.crisp #page *{will-change:auto!important}
+#unzoom{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));z-index:55;height:50px;padding:0 26px;border:1px solid rgba(207,174,116,.8);border-radius:25px;background:#04121a;color:var(--gold2);font:700 16.5px var(--sans);white-space:nowrap;transform:translate(-50%,200%);visibility:hidden;transition:transform .45s var(--out),visibility .45s}
+.zoomed #unzoom{transform:translate(-50%,0);visibility:visible}
 .zoomed .sticky,.zoomed .progress{opacity:0;pointer-events:none}
 #sending{display:none;position:fixed;inset:0;z-index:120;background:rgba(4,18,26,.75);color:#fff;align-items:center;justify-content:center;flex-direction:column;gap:14px}
 .spin{width:38px;height:38px;border:3px solid rgba(255,255,255,.25);border-top-color:var(--gold2);border-radius:50%;animation:sp 1s linear infinite}
@@ -360,6 +368,7 @@ html:not(.js) .sticky.hide{transform:none}
 <body>
 <div class="progress" id="progress"></div><div class="curtain" id="curtain"></div>
 
+<div id="page">
 <!-- 첫 화면 -->
 <header class="scene" id="hero" style="--len:4.5;--tv:17.2;--hx:47%;--htop:-8%;--tb:63.5%"><div class="pin">
   <div id="hair"></div>
@@ -596,6 +605,8 @@ html:not(.js) .sticky.hide{transform:none}
   <p>면적, 제공 품목, 분양 조건은 바뀔 수 있으며 계약서 내용이 우선합니다. CG와 이미지는 이해를 돕기 위한 것으로 실제와 다를 수 있습니다.</p>
   <p>광교레이크더힐 1811-1357</p>
 </div></footer>
+</div>
+<button type="button" id="unzoom">원래 크기로</button>
 
 <div class="sticky hide" id="sticky"><a href="tel:18111357" class="tel" aria-label="대표번호 1811-1357로 전화하기"><small>대표번호</small><b>1811-1357</b></a><a href="#form" class="btn-gold go">상담 신청하기</a></div>
 <div id="sending"><div class="spin"></div>신청 중입니다…</div>
@@ -610,30 +621,39 @@ html:not(.js) .sticky.hide{transform:none}
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)), seg=(p,a,b)=>clamp((p-a)/(b-a)), mix=(a,b,t)=>a+(b-a)*t;
 const eo=t=>1-Math.pow(1-t,3), eq=t=>1-Math.pow(1-t,5), eio=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
-const hold=r=>{const b=Math.floor(r);return b+eio(seg(r-b,.24,.76))};   // 하나에 머물렀다가 다음으로 넘어감
+const hold=(r,k=.24)=>{const b=Math.floor(r);return b+eio(seg(r-b,k,1-k))};   // 하나에 머물렀다가 다음으로 넘어감
 const CALM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const PHONE='ontouchstart' in window&&(matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<820);   // 손가락 조절은 스마트폰에서만. 컴퓨터는 보통 페이지처럼
 const root=document.documentElement;
 const SITE={"hero": {"size": [1800, 2628], "window": [860, 1370], "rowTop": [1, 2, 4, 0], "rowBottom": [2, 0, 1, 4]}, "grid": {"rows": 9, "cols": 21, "unit": "실", "alt": "불 켜진 창 189개. 59A 153실, 59B 18실, 44C 18실", "text": "불빛 하나가 한 집이에요. <b>4층부터 12층까지, 층마다 21실</b>입니다.", "types": [{"count": 153, "text": "<b>59A</b> 전용 59.79㎡. 방 둘에 거실, 가장 많은 타입이에요."}, {"count": 18, "cols": [7, 12], "text": "<b>59B</b> 전용 59.65㎡. 방, 거실, 방이 나란하고 발코니가 가장 넓어요."}, {"count": 18, "cols": [19, 20], "text": "<b>44C</b> 전용 44.30㎡. 혼자 살기 좋은 투룸이에요."}]}, "rail": {"home": [268, 208], "stations": [["인덕원 방면", 0.07, 14, 6], ["수원월드컵경기장", 0.385, -14, 4, "end"], ["원천", 0.62, -4, 26, "middle"], ["영통", 0.865, 14, 4], ["동탄 방면", 0.965, 14, 0]]}};   // site.json 에서 들어온 값
 const set=(el,k,v)=>{const c=el._st||(el._st={}); if(c[k]!==v){c[k]=v;el.style[k]=v}};
 
-let Y=0,VW=1,VH=1,MAX=1,zoomed=false,y0=0,ready=false;
-const scenes=[], flows=[], measures=[], vv=window.visualViewport;
+let Y=0,VW=1,VH=1,MAX=1,zoomed=false,ready=false, move=null, drag=null;   // move=저절로 움직이는 중, drag=손가락이 끄는 자리
+const scenes=[], flows=[], measures=[], stopFns=[], stops=[], vv=window.visualViewport;
 const topOf=el=>el.getBoundingClientRect().top+Y;
 function measure(){
   if(zoomed) return;
   Y=root.scrollTop; VW=root.clientWidth; VH=$('#hero .pin').offsetHeight; MAX=Math.max(1,root.scrollHeight-root.clientHeight);
   for(const m of measures) m();
   for(const s of scenes){s.top=topOf(s.el); s.h=s.el.offsetHeight||1; s.key=null; s.on=undefined}
+  /* 멈출 자리: 정보 하나가 다 보이는 구간 [a~b]. 손가락으로 날리면 다음 구간까지만 간다 */
+  const list=[], soft=[];
+  for(const s of scenes) if(s.st) for(const [p,q] of (typeof s.st==='function'?s.st(s.el):s.st)) list.push({a:s.top+p*(s.h-VH),b:s.top+q*(s.h-VH),g:s.el});
+  for(const f of stopFns) for(const o of f()) (o.g?list:soft).push(o);
+  for(const o of soft) if(!list.some(k=>o.a>k.a-VH*.3&&o.a<k.b+VH*.3)) list.push(o);
+  stops.length=0; stops.push(...list.sort((x,y)=>x.a-y.a));
   ready=true;
 }
-/* 장면: 화면을 내린 만큼(0~1) 움직임. fade=true 면 들어오고 나갈 때 서서히 나타나고 사라짐 */
-function scene(sel,fn,fade){$$(sel).forEach(el=>scenes.push({el,fn:fn.bind(null,el),safe:fade?el.querySelector('.safe'):null,cur:0,key:null,on:undefined,top:0,h:1}))}
+/* 장면: 화면을 내린 만큼(0~1) 움직임. fade=true 면 들어오고 나갈 때 서서히 나타나고 사라짐. st=멈출 자리 [[시작,끝],...] (0~1) */
+function scene(sel,fn,fade,st){$$(sel).forEach(el=>scenes.push({el,st,fn:fn.bind(null,el),safe:fade?el.querySelector('.safe'):null,cur:0,key:null,on:undefined,top:0,h:1}))}
 let before=0;
 function frame(now){
   requestAnimationFrame(frame);
   const dt=clamp((now-before)/1000,0,.05); before=now;
   if(zoomed||!ready) return;
-  Y=root.scrollTop; if(!vv||vv.scale<1.01) y0=Y;
+  if(move){ if(!move.t0) move.t0=now; const t=clamp((now-move.t0)/move.ms); Y=mix(move.from,move.to,1-Math.pow(1-t,2.3)); root.scrollTop=Y; if(t>=1) move=null }
+  else if(drag!==null){ Y=drag; root.scrollTop=Y }
+  else Y=root.scrollTop;
   const ease=CALM?1:1-Math.exp(-dt*10.5);
   for(const s of scenes){
     const top=s.top-Y, bot=top+s.h, on=top<VH*1.08&&bot>-VH*.08;
@@ -650,21 +670,94 @@ function frame(now){
 }
 const progress=$('#progress');
 
-/* 두 손가락 확대: 확대 중에는 움직임을 멈추고 화면 안 사진을 더 선명한 것으로 바꿈. 줄이면 확대하기 전 자리로 */
+/* ── 손가락 ──
+   1) 날리기: 휴대폰 마음대로 휙 넘어가지 않고, 다음 정보(stops)까지만 천천히 간다. 속도는 style.css 의 --flick
+   2) 두 손가락 확대: 페이지는 그 자리에 묶어 두고 화면만 키운다. 한 손가락으로 구석구석 보고, 줄이거나 단추를 누르면 원래대로 */
+const FLICK=parseFloat(getComputedStyle(root).getPropertyValue('--flick'))||1;
+function glide(from,to,ms){ from=clamp(from,0,MAX); to=clamp(to,0,MAX); drag=null; if(Math.abs(to-from)<1){move=null;return} move={from,to,t0:0,ms:(ms||clamp(480+680*Math.abs(to-from)/VH,520,2300)*FLICK)*(CALM?.4:1)} }
+function step(dir,y){   // 다음(1)·이전(-1) 정보로
+  const here=stops.find(s=>y>=s.a-3&&y<=s.b+3), from=here?(dir>0?here.b:here.a):y;   // 가만히 있는 구간은 건너뛰고 바로 움직이기 시작
+  const t=dir>0?stops.find(s=>s.a>from+VH*.04):stops.filter(s=>s.b<from-VH*.04).pop();
+  let to=t?(dir>0?t.a:t.b):from+dir*VH*.9; if(Math.abs(to-from)>VH*2.8) to=from+dir*VH*1.1;
+  glide(from,to);
+}
+function letGo(v){   // 손가락을 뗌. v=1000분의 1초에 움직인 거리(+는 내려감)
+  const y=drag===null?root.scrollTop:drag; drag=null; const fast=Math.abs(v)>.28, dir=v>0?1:-1, free=topOf($('.formwrap'));
+  if(y>free+4){ if(fast) glide(y,Math.max(dir<0?free:0,y+clamp(v*420,-VH*.9,VH*.9)),950); return }   // 신청 칸은 보통 페이지처럼
+  if(fast) return step(dir,y);
+  if(stops.some(s=>y>=s.a-3&&y<=s.b+3)) return;
+  const p=stops.filter(s=>s.b<y).pop(), n=stops.find(s=>s.a>y);
+  if(p&&n&&p.g&&p.g===n.g) glide(y,(y-p.b)/(n.a-p.b)>.5?n.a:p.b); else if(Math.abs(v)>.05) glide(y,y+v*200,520);   // 넘어가던 중이면 가까운 쪽으로 마저
+}
 (()=>{
-  if(!vv) return; let fingers=0,tm=0;
+  if(!PHONE) return;
+  const pg=$('#page'), undo=$('#unzoom'), meta=$('meta[name=viewport]'); root.classList.add('gest'); meta.content=meta.content.replace(/maximum-scale=[^,]*/,'maximum-scale=1').replace('user-scalable=yes','user-scalable=no');
+  let f=null, hist=[], caught=false, s=1,x=0,y=0, pin=null, pan=null, frozen=[], tap=0, run=0;
+  const SW=()=>root.clientWidth, SH=()=>window.innerHeight, native=()=>vv&&vv.scale>1.05&&!zoomed;
+  /* 확대 */
+  const put=()=>{ x=clamp(x,SW()*(1-s),0); y=clamp(y,SH()*(1-s),0); pg.style.transform='translate('+x.toFixed(1)+'px,'+y.toFixed(1)+'px) scale('+s.toFixed(4)+')' };
   const sharp=on=>$$('img[data-hi]').forEach(i=>{
     if(!on){ if(i._lo){i.src=i._lo;i._lo=''} return }
-    const r=i.getBoundingClientRect(); if(r.bottom<0||r.top>root.clientHeight||i._lo) return;
+    const r=i.getBoundingClientRect(); if(r.bottom<0||r.top>SH()||r.right<0||r.left>SW()||i._lo) return;
     const n=new Image(); n.src=i.dataset.hi; n.decode().then(()=>{if(zoomed&&!i._lo){i._lo=i.getAttribute('src');i.src=i.dataset.hi}}).catch(()=>{});
   });
-  const home=()=>{ if(!zoomed||fingers||vv.scale>1.02) return; if(Math.abs(root.scrollTop-y0)<root.clientHeight*1.5) window.scrollTo(0,y0); zoomed=false; root.classList.remove('zoomed'); sharp(false); };
-  const soon=()=>{ if(zoomed){clearTimeout(tm);tm=setTimeout(home,160)} };
-  const hand=e=>{fingers=e.touches.length; soon()};
-  for(const n of ['touchstart','touchend','touchcancel']) addEventListener(n,hand,{passive:true});
-  addEventListener('scroll',soon,{passive:true}); vv.addEventListener('scroll',soon);
-  vv.addEventListener('resize',()=>{ if(vv.scale>1.03&&!zoomed){zoomed=true;root.classList.add('zoomed');sharp(true)} soon() });
+  const open=()=>{
+    if(zoomed) return; Y=root.scrollTop; move=null; drag=null; zoomed=true; s=1;x=y=0; pg.style.transformOrigin='0 '+Y+'px';
+    frozen=$$('.pin,.fc').filter(e=>{const r=e.getBoundingClientRect();return r.bottom>0&&r.top<SH()}).map(e=>{const was=[e,e.style.position,e.style.top],a=e.getBoundingClientRect().top; e.style.position='relative';e.style.top='0px'; e.style.top=(a-e.getBoundingClientRect().top)+'px'; return was});
+    root.classList.add('zoomed');
+  };
+  const shut=()=>{ cancelAnimationFrame(run); s=1;x=y=0; pg.style.transform=pg.style.transformOrigin=''; frozen.forEach(([e,p,t])=>{e.style.position=p;e.style.top=t}); frozen=[]; root.classList.remove('zoomed','pinching','crisp'); sharp(false); root.scrollTop=Y; zoomed=false };
+  const anim=(ms,to,end)=>{ cancelAnimationFrame(run); const a=[s,x,y]; let t0=0; const go=n=>{ if(!t0) t0=n; const k=eo(clamp((n-t0)/ms)); s=mix(a[0],to[0],k);x=mix(a[1],to[1],k);y=mix(a[2],to[2],k); put(); if(k<1) run=requestAnimationFrame(go); else if(end) end() }; run=requestAnimationFrame(go) };
+  const back=()=>{ if(zoomed) anim(260,[1,0,0],shut) };
+  const rest=()=>{ if(s<1.15) back(); else { root.classList.remove('pinching'); root.classList.add('crisp'); sharp(true) } };   // 거의 줄였으면 원래대로
+  undo.addEventListener('click',back); addEventListener('orientationchange',()=>{if(zoomed)shut()});
+  const two=e=>{const [a,b]=e.touches;return{d:Math.max(20,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)),x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2}};
+  const busy=t=>t&&t.matches&&t.matches('.inp')&&t===document.activeElement;   // 글자를 치는 칸은 건드리지 않음
+  addEventListener('gesturestart',e=>e.preventDefault());
+  addEventListener('touchstart',e=>{
+    if(native()) return; cancelAnimationFrame(run);
+    if(e.touches.length>=2){ f=null; pan=null; open(); root.classList.add('pinching'); const g=two(e); pin={d:g.d,x0:g.x,y0:g.y,s,bx:x,by:y}; return }   // 손가락 사이를 기준으로 커짐
+    const t=e.touches[0]; pin=null;
+    if(zoomed){ if(!e.target.closest('#unzoom')) pan={x:t.clientX,y:t.clientY,bx:x,by:y,moved:false}; hist=[[e.timeStamp,t.clientX,t.clientY]]; return }
+    caught=!!move; move=null; f={x:t.clientX,y:t.clientY,s:root.scrollTop,axis:'',busy:busy(e.target)}; hist=[[e.timeStamp,t.clientX,t.clientY]];
+  },{passive:true});
+  addEventListener('touchmove',e=>{
+    if(native()||(f&&f.busy)) return; if(e.cancelable) e.preventDefault();
+    if(pin&&e.touches.length>=2){ const g=two(e), n=clamp(pin.s*g.d/pin.d,1,5); x=g.x-(pin.x0-pin.bx)*n/pin.s; y=g.y-(pin.y0-pin.by)*n/pin.s; s=n; put(); return }
+    const t=e.touches[0]; hist.push([e.timeStamp,t.clientX,t.clientY]); while(hist.length>2&&e.timeStamp-hist[0][0]>90) hist.shift();
+    if(zoomed){ if(pan){ if(Math.hypot(t.clientX-pan.x,t.clientY-pan.y)>6) pan.moved=true; x=pan.bx+t.clientX-pan.x; y=pan.by+t.clientY-pan.y; put() } return }
+    if(!f) return; const dx=t.clientX-f.x, dy=t.clientY-f.y;
+    if(!f.axis){ if(Math.hypot(dx,dy)<7) return; f.axis=Math.abs(dx)>Math.abs(dy)*1.4?'x':'y'; f.y=t.clientY }
+    if(f.axis==='y') drag=clamp(f.s-(t.clientY-f.y),0,MAX);
+  },{passive:false});
+  const end=e=>{
+    if(native()) return;
+    const n=e.touches.length, last=hist[hist.length-1]||[0,0,0], first=hist[0]||last, ms=last[0]-first[0], still=e.timeStamp-last[0]>80||ms<8||e.type==='touchcancel', vx=still?0:(last[1]-first[1])/ms, vy=still?0:(last[2]-first[2])/ms;
+    if(zoomed){
+      if(n===1){ const t=e.touches[0]; pin=null; pan={x:t.clientX,y:t.clientY,bx:x,by:y,moved:true}; hist=[[e.timeStamp,t.clientX,t.clientY]]; return }
+      if(n) return;
+      const was=pan; pin=pan=null;
+      if(was&&!was.moved){ if(e.timeStamp-tap<320) return back(); tap=e.timeStamp }   // 두 번 톡톡 치면 원래대로
+      if(s>1.15&&Math.hypot(vx,vy)>.15) anim(420,[s,clamp(x+vx*170,SW()*(1-s),0),clamp(y+vy*170,SH()*(1-s),0)],rest); else rest();
+      return;
+    }
+    if(n||!f) return; const g=f; f=null;
+    if(g.axis==='y') letGo(-vy);
+    else if(g.axis==='x'){ const q=stops.find(k=>Y>=k.a-VH*.5&&Y<=k.b+VH*.5&&k.g&&k.g.matches('#gal,.unit')), d=last[1]-g.x; if(q&&Math.abs(d)>36) step(d<0?1:-1,Y) }   // 사진·평면은 옆으로 밀어도 넘어감
+    else if(caught){ if(e.cancelable&&!e.target.closest('#sticky')) e.preventDefault(); letGo(0) }
+  };
+  addEventListener('touchend',end,{passive:false}); addEventListener('touchcancel',end,{passive:false});
+  addEventListener('wheel',()=>{move=null},{passive:true}); addEventListener('focusin',()=>{move=null;drag=null});
 })();
+/* 흘러가는 부분(목록·지도·건물)의 멈출 자리 */
+stopFns.push(()=>{
+  const h=window.innerHeight-($('#sticky').offsetHeight||72), out=[], box=els=>{const r=els.map(e=>e.getBoundingClientRect()); return [Math.min(...r.map(v=>v.top))+Y,Math.max(...r.map(v=>v.bottom))+Y]};
+  const add=els=>{ if(!els.length) return; const [t,b]=box(els); if(b-t<=h-24) return out.push((t+b)/2-h/2); for(let y=t-44;;y+=h*.72){ if(y>=b-h+44-h*.2){out.push(b-h+44);break} out.push(y) } };
+  $$('.flow').forEach(f=>{const k=[...f.children],i=k.findIndex(e=>e.matches('.spec')); if(i<0) add(k); else{add(k.slice(0,i));add(k.slice(i))}});
+  $$('#mq').forEach(e=>add([e])); $$('.present').forEach(e=>add([...e.children]));
+  out.push(topOf($('.formwrap')));
+  return out.map(y=>({a:clamp(y,0,MAX),b:clamp(y,0,MAX),g:null}));
+});
 
 /* 화면에 들어올 때마다 다시 움직이게. 되돌리는 건 화면 밖으로 완전히 나간 뒤에 */
 (()=>{
@@ -698,7 +791,7 @@ scene('#hero',(el,p)=>{
   set(lake,'transform','translate3d('+(-pan*mix(.02,.62,eio(q))).toFixed(1)+'px,0,0) scale('+mix(1.18,1.02,eo(q)).toFixed(4)+')');
   lines.forEach((l,i)=>l.classList.toggle('in',p>.46+i*.09));
   set(veil,'opacity',seg(p,.93,1).toFixed(3));
-});
+},false,[[0,0],[.5,.53],[.7,.92]]);
 const rows=$$('.rw'); if(!CALM) rows.forEach((r,i)=>{const a=cards.map(c=>c.getAttribute('src')),o=i?SITE.hero.rowBottom:SITE.hero.rowTop;r.innerHTML=[...o,...o].map(k=>'<img src="'+a[k]+'" alt="">').join('')});
 function slot(d,cw,e){const a=Math.abs(d);return 'translate3d('+(d*cw*.86*(1+e*1.6))+'px,'+(Math.sin(d*.9)*26)+'px,'+(-Math.min(4,a)*150+e*260)+'px) rotateY('+clamp(-d*30,-78,78)+'deg)'}
 function introFrame(t){
@@ -803,7 +896,7 @@ function dust(){
     if(num.textContent!==String(n)) num.textContent=n; if(txt.dataset.k!==t){txt.dataset.k=t;txt.innerHTML=t}
   }
   new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=c.offsetWidth;H=c.offsetHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);state='';draw(lastP)}).observe(c);
-  scene('#s189',(el,p)=>draw(p),true);
+  scene('#s189',(el,p)=>draw(p),true,[[.28,.37],...steps.map((_,i)=>[at(i)+.06,i<ns-1?at(i+1)-.01:1])]);
 })();
 
 /* ── 철도 ── */
@@ -822,7 +915,7 @@ function dust(){
     if(k!==kk){ kk=k; a.style.strokeDashoffset=L*(1-k); const q=point(k); tr.setAttribute('cx',q[0]);tr.setAttribute('cy',q[1]); st.forEach(([o,f])=>set(o,'opacity',seg(k,f-.03,f+.02).toFixed(2))) }
     if(h!==hh){ hh=h; hd.setAttribute('transform','translate('+HD[0]+' '+(HD[1]-(1-h)*46)+')'); hd.style.opacity=h; hd.classList.toggle('on',h>.9) }
     if(b) set(b,'opacity',seg(p,.52,.64).toFixed(2)); set(lb,'opacity',seg(p,.58,.7).toFixed(2));
-  },true);
+  },true,[[.39,.43],[.71,1]]);
 })();
 
 /* ── 흐르는 글씨 ── */
@@ -832,9 +925,10 @@ function dust(){
 
 /* ── 특징 카드가 차곡차곡 ── */
 (()=>{
-  const f=$('#feat'); if(!f) return; const cs=$$('.fc'),n=cs.length; let tops=[],end=0;
+  const f=$('#feat'); if(!f) return; const cs=$$('.fc'),n=cs.length; let tops=[],end=0,gap=0;
   const dim=cs.map(c=>{const d=document.createElement('i');d.className='dim';c.append(d);return d});
-  measures.push(()=>{cs.forEach(c=>c.style.top=Math.min(0,VH-c.offsetHeight)+'px'); const gap=parseFloat(getComputedStyle(f).rowGap)||0; let a=topOf(f); tops=cs.map(c=>{const t=a;a+=c.offsetHeight+gap;return t}); end=a});
+  measures.push(()=>{cs.forEach(c=>c.style.top=Math.min(0,VH-c.offsetHeight)+'px'); gap=parseFloat(getComputedStyle(f).rowGap)||0; let a=topOf(f); tops=cs.map(c=>{const t=a;a+=c.offsetHeight+gap;return t}); end=a});
+  stopFns.push(()=>cs.map((c,i)=>{const a=tops[i]+Math.max(0,c.offsetHeight-VH);return{a,b:a+gap,g:f}}));
   flows.push(()=>{
     if(Y+VH<tops[0]-100||Y>end+100) return;
     for(let i=0;i<n;i++){
@@ -854,35 +948,35 @@ scene('.unit',(el,p,e)=>{
     set(c.iso,'transform','translateY('+((1-a)*46-p*3).toFixed(2)+'%) rotate('+((1-a)*-16+Math.sin(p*5)*1.4).toFixed(2)+'deg) scale('+(.62+.38*a+.05*p).toFixed(4)+') rotateX('+(f*70).toFixed(2)+'deg)'); set(c.iso,'opacity',(1-seg(f,.3,.75)).toFixed(3)); set(c.iso,'visibility',f>.76?'hidden':'visible');
     set(c.pl,'transform','rotateX('+((1-f)*-72).toFixed(2)+'deg) scale('+mix(.8,.96,f).toFixed(4)+')'); set(c.pl,'opacity',seg(f,.35,.8).toFixed(3)); set(c.pl,'visibility',f<.34?'hidden':'visible'); }
   set(c.big,'transform','translate3d(calc(-50% + '+mix(VW*.3,-VW*.22,p).toFixed(1)+'px),0,0)');
-  c.sp.forEach((d,i)=>{const k=eo(seg(p,.04+i*.05,.2+i*.05)); set(d,'opacity',k.toFixed(3)); set(d,'transform','translateX('+((1-k)*40).toFixed(1)+'px)')});
-},true);
+  c.sp.forEach((d,i)=>{const k=eo(seg(p,i*.03,.1+i*.03)); set(d,'opacity',k.toFixed(3)); set(d,'transform','translateX('+((1-k)*40).toFixed(1)+'px)')});
+},true,el=>el.querySelector('.plan')?[[.19,.45],[.63,.99]]:[[.19,.99]]);
 
 /* ── 무상 품목 바퀴 ── */
 (()=>{const li=$$('.wheel li'),n=li.length,st=24,wn=$('#wn'); let now=-1; scene('#opt',(el,p)=>{
   const o=hold(seg(p,.03,.88)*(n-1)), R=Math.min(230,VH*.27), m=Math.round(o);
   li.forEach((l,i)=>{const k=Math.abs(i-o); set(l,'visibility',k>3.2?'hidden':'visible'); if(k>3.4) return; set(l,'transform','translateZ('+(-R).toFixed(0)+'px) rotateX('+(-(i-o)*st).toFixed(2)+'deg) translateZ('+R.toFixed(0)+'px)'); set(l,'opacity',clamp(1-k*.36).toFixed(3))});
   if(m!==now){now=m; li.forEach((l,i)=>l.classList.toggle('now',i===m)); wn.textContent=m+1}
-},true);})();
+},true,()=>{const o=[],at=r=>.03+.85*r/(n-1); for(let i=0;i<n-1;i+=2) o.push([i?at(i-.2):0,at(i+.2)]); o.push([at(n-1.2),1]); return o});})();
 
 /* ── 사진 ── */
 (()=>{const f=$$('#gal figure'),n=f.length,cap=$('#gcap'); if(!n) return; let shown=-1,w=1; measures.push(()=>{w=f[0].offsetWidth}); scene('#gal',(el,p,e)=>{
-  const o=hold(seg(p,.05,.92)*(n-1));
+  const o=PHONE?hold(seg(p,.03,.95)*(n-1),.12):hold(seg(p,.05,.92)*(n-1));   // 스마트폰은 손가락을 따라 천천히
   f.forEach((g,i)=>{const d=i-o,a=Math.abs(d); set(g,'visibility',a>1.6?'hidden':'visible'); if(a>1.8) return; set(g,'transform','translate(-50%,-50%) translate3d('+(d*w*.92).toFixed(1)+'px,0,'+(-Math.min(a,2)*240-(1-e)*400).toFixed(1)+'px) rotateY('+clamp(-d*38,-70,70).toFixed(2)+'deg)'); set(g,'opacity',clamp(1.5-a*.8).toFixed(3)); set(g,'zIndex',10-Math.round(a*2))});
   const k=Math.round(o); if(k!==shown){shown=k; cap.innerHTML=f[k].dataset.c+'<small>'+(f[k].dataset.s||'&nbsp;')+'</small>'}
-});})();
+},false,()=>f.map((_,i)=>[i?.03+.92*(i-.1)/(n-1):0,i<n-1?.03+.92*(i+.1)/(n-1):1]));})();
 
 /* ── 선물 봉투 ── */
 (()=>{const s=$('#env'),c=$('#envc'); if(!s) return; let top=0,h=1,was=-1; measures.push(()=>{top=topOf(s);h=s.getBoundingClientRect().height}); flows.push(()=>{const r=top-Y; if(r>VH||r+h<0) return; const k=+eo(seg((VH-r)/VH,.3,.8)).toFixed(3); if(k===was) return; was=k; c.setAttribute('transform','translate(0 '+mix(58,-72,k)+') rotate('+(1-k)*-5+' 160 170)')})})();
 
 /* 상담 신청 단추: 막이 내렸다 올라가며 바로 이동 */
-$$('.go').forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();const c=$('#curtain');c.classList.add('on');
+$$('.go').forEach(a=>a.addEventListener('click',ev=>{ev.preventDefault();move=null;const c=$('#curtain');c.classList.add('on');
   setTimeout(()=>{const t=$(isDone?'#done':'#form');window.scrollTo(0,t.getBoundingClientRect().top+root.scrollTop-10);setTimeout(()=>c.classList.remove('on'),140)},CALM?0:290)}));
 
 /* 아래에 늘 떠 있는 띠: 대표번호 + 상담 신청. 신청 칸에서는 대표번호만 남고, 휴대폰 자판이 올라오면 잠깐 숨음 */
 let isDone=false, inForm=false, typing=false;
 function updateSticky(){ const b=$('#sticky'); b.classList.toggle('hide',typing||!$('#hero').classList.contains('on')||(!b.querySelector('.tel')&&(isDone||inForm))); b.classList.toggle('only',isDone||inForm) }
 new IntersectionObserver(es=>es.forEach(e=>{inForm=e.isIntersecting;updateSticky()}),{rootMargin:'0px 0px -15% 0px'}).observe($('.formwrap'));
-if(matchMedia('(hover:none)').matches) for(const [n,v] of [['focusin',true],['focusout',false]]) $('#reg').addEventListener(n,e=>{if(e.target.matches('.inp')){typing=v;updateSticky()}});
+if(PHONE) for(const [n,v] of [['focusin',true],['focusout',false]]) $('#reg').addEventListener(n,e=>{if(e.target.matches('.inp')){typing=v;updateSticky()}});
 
 measure(); new ResizeObserver(measure).observe(document.body); addEventListener('load',measure);
 requestAnimationFrame(frame); intro();
