@@ -327,6 +327,12 @@ footer div{max-width:564px;margin:0 auto}footer p{margin:0 0 10px}footer b{color
 .sticky.only .tel small{font-size:14px}
 .sticky.hide{transform:translateY(130%)}
 html:not(.js) .sticky.hide{transform:none}
+/* 가벼운 모드(오래된 스마트폰): 입체감·반짝임·그림자를 빼서 그릴 것을 줄임 */
+html.lite .uview,html.lite .wheel,html.lite #gal .pin{perspective:none}
+html.lite .kin .g,html.lite .air,html.lite .btn-gold::after,html.lite .cue::after{animation:none!important}
+.hush,.hush::after{animation-play-state:paused!important}
+html.lite #dust{display:none}
+html.lite #page *,html.lite #page *::before,html.lite #page *::after{transition:none!important}   /* 글과 그림이 서서히가 아니라 바로 나타남 */
 /* 화면 높이 단위 --u: 스마트폰에서는 처음 잰 높이로 묶어 둔다(motion.js). 카카오톡 같은 앱 안 브라우저는 주소 띠가 들락날락할 때마다 화면 높이가 바뀌어서, 그대로 쓰면 페이지 길이가 변해 보던 자리가 밀린다 */
 :root{--u:1vh}
 @supports (height:1svh){:root{--u:1svh}}
@@ -644,6 +650,11 @@ if(PHONE){ unit(); addEventListener('resize',()=>{if(Math.abs(window.innerWidth-
 const SITE={"hero": {"size": [1800, 2628], "window": [860, 1370], "rowTop": [1, 2, 4, 0], "rowBottom": [2, 0, 1, 4]}, "grid": {"rows": 9, "cols": 21, "unit": "실", "alt": "불 켜진 창 189개. 59A 153실, 59B 18실, 44C 18실", "text": "불빛 하나가 한 집이에요. <b>4층부터 12층까지, 층마다 21실</b>입니다.", "types": [{"count": 153, "text": "<b>59A</b> 전용 59.79㎡. 방 둘에 거실, 가장 많은 타입이에요."}, {"count": 18, "cols": [7, 12], "text": "<b>59B</b> 전용 59.65㎡. 방, 거실, 방이 나란하고 발코니가 가장 넓어요."}, {"count": 18, "cols": [19, 20], "text": "<b>44C</b> 전용 44.30㎡. 혼자 살기 좋은 투룸이에요."}]}, "rail": {"home": [268, 208], "stations": [["인덕원 방면", 0.07, 14, 6], ["수원월드컵경기장", 0.385, -14, 4, "end"], ["원천", 0.62, -4, 26, "middle"], ["영통", 0.865, 14, 4], ["동탄 방면", 0.965, 14, 0]]}};   // site.json 에서 들어온 값
 const set=(el,k,v)=>{const c=el._st||(el._st={}); if(c[k]!==v){c[k]=v;el.style[k]=v}};
 
+/* 가벼운 모드: 오래된 스마트폰에서만 켜진다. 움직임을 재다가 느리면(아래 frame 과 intro) 스스로 켜고, 그 뒤로는 입체 회전·먼지·부드럽게 따라오기를 뺀다.
+   시험: 주소 뒤에 ?lite=1 (켜기) / ?lite=0 (끄기) */
+let LITE=false; const liteFns=[], slow=[]; let slowN=0, lastY=-1;
+const QL=(/[?&]lite=([01])/.exec(location.search)||[])[1];
+function goLite(){ if(LITE||QL==='0') return; LITE=true; root.classList.add('lite'); try{sessionStorage.setItem('lite','1')}catch(_){} for(const s of scenes) s.key=null; for(const f of liteFns) f() }
 let Y=0,VW=1,VH=1,MAX=1,zoomed=false,ready=false, move=null, drag=null;   // move=저절로 움직이는 중, drag=손가락이 끄는 자리
 const scenes=[], flows=[], measures=[], stopFns=[], stops=[], vv=window.visualViewport;
 const topOf=el=>el.getBoundingClientRect().top+Y;
@@ -670,7 +681,10 @@ function frame(now){
   if(move){ if(!move.t0) move.t0=now; const t=clamp((now-move.t0)/move.ms); Y=mix(move.from,move.to,1-Math.pow(1-t,2.3)); root.scrollTop=Y; if(t>=1) move=null }
   else if(drag!==null){ Y=drag; root.scrollTop=Y }
   else Y=root.scrollTop;
-  const ease=CALM?1:1-Math.exp(-dt*10.5);
+  if(PHONE&&!LITE){ const raw=now-(frame.t||now); if(Math.abs(Y-lastY)>.5&&raw<400){ const v=raw>38?1:0; slow.push(v); slowN+=v; if(slow.length>50) slowN-=slow.shift(); if(slow.length>=40&&slowN>=15) goLite() } lastY=Y } frame.t=now;   // 움직이는 50장면 중 15장면 넘게 느리면 가벼운 모드
+  /* 화면이 움직이는 동안에는 계속 도는 반짝임(단추·화살표)을 잠깐 멈춘다. 켜 둔 채 내리면 장면마다 할 일이 2~3배가 돼 느린 폰에서 버벅인다(재서 확인함) */
+  if(Math.abs(Y-hushY)>.5){ hushY=Y; hushT=now; if(!hush){hush=true; for(const e of loops) e.classList.add('hush')} } else if(hush&&now-hushT>260){ hush=false; for(const e of loops) e.classList.remove('hush') }
+  const ease=(CALM||LITE)?1:1-Math.exp(-dt*10.5);
   for(const s of scenes){
     const top=s.top-Y, bot=top+s.h, on=top<VH*1.08&&bot>-VH*.08;
     if(!on&&s.on===false) continue;
@@ -684,7 +698,7 @@ function frame(now){
   for(const f of flows) f(now);
   set(progress,'transform','scaleX('+clamp(Y/MAX).toFixed(4)+')');
 }
-const progress=$('#progress');
+const progress=$('#progress'), loops=$$('.btn-gold,.cue,.air,.spin'); let hush=false, hushY=0, hushT=0;
 
 /* ── 손가락 ──
    1) 날리기: 휴대폰 마음대로 휙 넘어가지 않고, 다음 정보(stops)까지만 천천히 간다. 속도는 style.css 의 --flick
@@ -832,7 +846,8 @@ async function intro(){
   if(!CALM&&root.scrollTop<60){
     await Promise.race([Promise.all([...lays,...cards].map(i=>i.decode().catch(()=>{}))),new Promise(r=>setTimeout(r,4000))]);
     const t0=performance.now();
-    await new Promise(res=>{const f=now=>{const t=Math.max(0,(now-t0)/1000); if(t>=T_END||root.scrollTop>root.clientHeight*.12) return res(); introFrame(t); requestAnimationFrame(f)}; requestAnimationFrame(f)});
+    let n=0; await new Promise(res=>{const f=now=>{const t=Math.max(0,(now-t0)/1000); if(t>=T_END||root.scrollTop>root.clientHeight*.12) return res(); n++; introFrame(t); requestAnimationFrame(f)}; requestAnimationFrame(f)});
+    const el=(performance.now()-t0)/1000; if(PHONE&&el>3&&document.visibilityState==='visible'&&n/el<24) goLite();   // 첫 화면이 1초에 24장면도 못 그리면 느린 폰
   }
   $('#hair').remove(); introFrame(T_END); $('#ribbon').remove(); $('#rows').remove(); chars.forEach(c=>c.style.willChange='auto'); clip.style.clipPath=clip.style.transform=clip.style.opacity='';
   paintHero(); dust(); setTimeout(warm,600);
@@ -870,7 +885,7 @@ function dust(){
   for(let i=0;i<34;i++) ps.push({x:Math.random(),y:Math.random(),r:.5+Math.random()*1.5,v:.0008+Math.random()*.0022,s:Math.random()*6.3});
   for(let i=0;i<56;i++) st.push({x:Math.random(),y:Math.pow(Math.random(),1.3)*.3,r:.35+Math.random()*.8,s:Math.random()*6.3,k:.6+Math.random()*1.6});
   flows.push(()=>{
-    const a=1-seg(heroP,.2,.36); set(c,'visibility',a>0&&Y<VH*6?'visible':'hidden'); if(a<=0||(odd^=1)) return;
+    const a=LITE?0:1-seg(heroP,.2,.36); set(c,'visibility',a>0&&Y<VH*6?'visible':'hidden'); if(a<=0||(odd^=1)) return;
     x.clearRect(0,0,W,H); const now=performance.now()/1000, sa=Math.min(1,(performance.now()-born)/1500)*(1-seg(heroP,.03,.2));
     if(sa>0){x.fillStyle='#fff';for(const p of st){x.globalAlpha=sa*(.25+.6*Math.abs(Math.sin(now*p.k+p.s)));x.beginPath();x.arc(p.x*W,p.y*H,p.r,0,7);x.fill()}}
     x.fillStyle='#ffdfa6';
@@ -893,7 +908,7 @@ function dust(){
   const at=i=>.38+i*(.62/ns);   // 타입 i 차례가 시작되는 지점
   function draw(p){
     lastP=p; if(!W) return;
-    const lit=Math.round(eo(seg(p,.02,.27))*N), w0=1-seg(p,.38,.43), w=steps.map((_,i)=>seg(p,at(i),at(i)+.05)*(i<ns-1?1-seg(p,at(i+1),at(i+1)+.05):1));
+    const cut=LITE?v=>Math.round(v*5)/5:v=>v, lit=LITE?Math.min(N,Math.round(eo(seg(p,.02,.27))*N/8)*8):Math.round(eo(seg(p,.02,.27))*N), w0=cut(1-seg(p,.38,.43)), w=steps.map((_,i)=>cut(seg(p,at(i),at(i)+.05)*(i<ns-1?1-seg(p,at(i+1),at(i+1)+.05):1)));
     const key=lit+'|'+w0.toFixed(2)+'|'+w.map(v=>v.toFixed(2)); if(key===state) return; state=key;
     x.clearRect(0,0,W,H);
     const bw=Math.min(W,640),x0=(W-bw)/2, pod=H*.16, top=10, gw=bw/C, gh=(H-pod-top)/R;
@@ -906,12 +921,12 @@ function dust(){
       const cc=base.map((v,j)=>Math.round(mix(v+(j?(q.w-.5)*24:0),pal[q.t%5][j],1-w0)));
       const X=x0+q.k*gw+gw*.2,Y_=top+q.r*gh+gh*.2,cw=gw*.6,h=gh*.6;
       x.fillStyle='rgba(150,190,200,.10)';x.fillRect(X,Y_,cw,h);
-      if(on){ if(f>.4){x.fillStyle='rgba('+cc+','+(.13*f)+')';x.fillRect(X-cw*.35,Y_-h*.3,cw*1.7,h*1.6)} x.fillStyle='rgba('+cc+','+clamp(.12+f*(.6+.4*q.w))+')';x.fillRect(X,Y_,cw,h) }
+      if(on){ if(f>.4&&!LITE){x.fillStyle='rgba('+cc+','+(.13*f)+')';x.fillRect(X-cw*.35,Y_-h*.3,cw*1.7,h*1.6)} x.fillStyle='rgba('+cc+','+clamp(.12+f*(.6+.4*q.w))+')';x.fillRect(X,Y_,cw,h) }
     }
     let n,t; if(p<at(0)+.03){n=lit;t=G.text} else{let i=0; while(i<ns-1&&p>=at(i+1)+.025) i++; n=steps[i].count; t=steps[i].text}
     if(num.textContent!==String(n)) num.textContent=n; if(txt.dataset.k!==t){txt.dataset.k=t;txt.innerHTML=t}
   }
-  new ResizeObserver(()=>{const d=Math.min(2,devicePixelRatio||1);W=c.offsetWidth;H=c.offsetHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);state='';draw(lastP)}).observe(c);
+  const fitC=()=>{const d=LITE?1:Math.min(2,devicePixelRatio||1);W=c.offsetWidth;H=c.offsetHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);state='';draw(lastP)}; new ResizeObserver(fitC).observe(c); liteFns.push(fitC);
   scene('#s189',(el,p)=>draw(p),true,[[.28,.37],...steps.map((_,i)=>[at(i)+.06,i<ns-1?at(i+1)-.01:1])]);
 })();
 
@@ -927,7 +942,7 @@ function dust(){
     o.innerHTML='<circle cx="'+q[0]+'" cy="'+q[1]+'" r="4.5" fill="#04121a" stroke="#cfae74" stroke-width="2"/><text x="'+(q[0]+dx)+'" y="'+(q[1]+dy)+'" text-anchor="'+(an||'start')+'">'+n+'</text>';g.appendChild(o);return[o,f]});
   const tr=$('#rtr'),hd=$('#rhd'),lb=$('#rlb'); let kk=-1,hh=-1;
   scene('#rail',(el,p)=>{
-    const k=+(p<.42?mix(0,best,eo(seg(p,.02,.3))):mix(best,1,eio(seg(p,.44,.66)))).toFixed(4), h=+eq(seg(p,.24,.38)).toFixed(3);
+    const k0=p<.42?mix(0,best,eo(seg(p,.02,.3))):mix(best,1,eio(seg(p,.44,.66))), k=LITE?Math.round(k0*200)/200:+k0.toFixed(4), h=LITE?Math.round(eq(seg(p,.24,.38))*20)/20:+eq(seg(p,.24,.38)).toFixed(3);
     if(k!==kk){ kk=k; a.style.strokeDashoffset=L*(1-k); const q=point(k); tr.setAttribute('cx',q[0]);tr.setAttribute('cy',q[1]); st.forEach(([o,f])=>set(o,'opacity',seg(k,f-.03,f+.02).toFixed(2))) }
     if(h!==hh){ hh=h; hd.setAttribute('transform','translate('+HD[0]+' '+(HD[1]-(1-h)*46)+')'); hd.style.opacity=h; hd.classList.toggle('on',h>.9) }
     if(b) set(b,'opacity',seg(p,.52,.64).toFixed(2)); set(lb,'opacity',seg(p,.58,.7).toFixed(2));
@@ -949,7 +964,7 @@ function dust(){
     if(Y+VH<tops[0]-100||Y>end+100) return;
     for(let i=0;i<n;i++){
       const k=i<n-1?1-clamp((tops[i+1]-Y)/VH):0;   // 다음 카드가 덮은 정도
-      set(cs[i],'transform',k>.002?'scale('+(1-k*.07).toFixed(4)+')':'none'); set(dim[i],'opacity',(k*.5).toFixed(3));
+      set(cs[i],'transform',k>.002&&!LITE?'scale('+(1-k*.07).toFixed(4)+')':'none'); set(dim[i],'opacity',(k*.5).toFixed(3));
       set(cs[i],'visibility',i<n-2&&tops[i+2]<=Y?'hidden':'visible');
       const live=tops[i]-Y<VH*.85&&k<.9; if(cs[i]._l!==live){cs[i]._l=live;cs[i].classList.toggle('live',live)}
     }
@@ -959,6 +974,10 @@ function dust(){
 /* ── 평면 ── */
 scene('.unit',(el,p,e)=>{
   const c=el._c||(el._c={iso:el.querySelector('.iso'),pl:el.querySelector('.plan'),big:el.querySelector('.ubig'),sp:[...el.querySelectorAll('.uspec div')]}), a=eo(e);
+  if(LITE){ const f=c.pl?seg(p,.46,.62):0;   // 가벼운 모드: 뒤집지 않고 서서히 바뀜
+    set(c.iso,'transform','translateY('+((1-a)*30).toFixed(1)+'%)'); set(c.iso,'opacity',(1-f).toFixed(2)); set(c.iso,'visibility',f>=1?'hidden':'visible');
+    if(c.pl){ set(c.pl,'transform','scale(.96)'); set(c.pl,'opacity',f.toFixed(2)); set(c.pl,'visibility',f<=0?'hidden':'visible') }
+    set(c.big,'visibility','hidden'); c.sp.forEach(d=>{set(d,'opacity','1');set(d,'transform','none')}); return }
   if(!c.pl) set(c.iso,'transform','translateY('+((1-a)*46-p*3).toFixed(2)+'%) rotate('+((1-a)*-8).toFixed(2)+'deg) scale('+(.7+.3*a+.04*p).toFixed(4)+')');
   else{ const f=eio(seg(p,.46,.62));
     set(c.iso,'transform','translateY('+((1-a)*46-p*3).toFixed(2)+'%) rotate('+((1-a)*-16+Math.sin(p*5)*1.4).toFixed(2)+'deg) scale('+(.62+.38*a+.05*p).toFixed(4)+') rotateX('+(f*70).toFixed(2)+'deg)'); set(c.iso,'opacity',(1-seg(f,.3,.75)).toFixed(3)); set(c.iso,'visibility',f>.76?'hidden':'visible');
@@ -970,14 +989,14 @@ scene('.unit',(el,p,e)=>{
 /* ── 무상 품목 바퀴 ── */
 (()=>{const li=$$('.wheel li'),n=li.length,st=24,wn=$('#wn'); let now=-1; scene('#opt',(el,p)=>{
   const o=hold(seg(p,.03,.88)*(n-1)), R=Math.min(230,VH*.27), m=Math.round(o);
-  li.forEach((l,i)=>{const k=Math.abs(i-o); set(l,'visibility',k>3.2?'hidden':'visible'); if(k>3.4) return; set(l,'transform','translateZ('+(-R).toFixed(0)+'px) rotateX('+(-(i-o)*st).toFixed(2)+'deg) translateZ('+R.toFixed(0)+'px)'); set(l,'opacity',clamp(1-k*.36).toFixed(3))});
+  li.forEach((l,i)=>{const k=Math.abs(i-o); set(l,'visibility',k>3.2?'hidden':'visible'); if(k>3.4) return; if(LITE){ set(l,'visibility',k>1.7?'hidden':'visible'); set(l,'transform','translateY('+((i-o)*R*.36).toFixed(1)+'px)'); set(l,'opacity',clamp(1-k*.55).toFixed(2)); return } set(l,'transform','translateZ('+(-R).toFixed(0)+'px) rotateX('+(-(i-o)*st).toFixed(2)+'deg) translateZ('+R.toFixed(0)+'px)'); set(l,'opacity',clamp(1-k*.36).toFixed(3))});
   if(m!==now){now=m; li.forEach((l,i)=>l.classList.toggle('now',i===m)); wn.textContent=m+1}
 },true,()=>{const o=[],at=r=>.03+.85*r/(n-1); for(let i=0;i<n-1;i+=2) o.push([i?at(i-.2):0,at(i+.2)]); o.push([at(n-1.2),1]); return o});})();
 
 /* ── 사진 ── */
 (()=>{const f=$$('#gal figure'),n=f.length,cap=$('#gcap'); if(!n) return; let shown=-1,w=1; measures.push(()=>{w=f[0].offsetWidth}); scene('#gal',(el,p,e)=>{
   const o=PHONE?hold(seg(p,.03,.95)*(n-1),.12):hold(seg(p,.05,.92)*(n-1));   // 스마트폰은 손가락을 따라 천천히
-  f.forEach((g,i)=>{const d=i-o,a=Math.abs(d); set(g,'visibility',a>1.6?'hidden':'visible'); if(a>1.8) return; set(g,'transform','translate(-50%,-50%) translate3d('+(d*w*.92).toFixed(1)+'px,0,'+(-Math.min(a,2)*240-(1-e)*400).toFixed(1)+'px) rotateY('+clamp(-d*38,-70,70).toFixed(2)+'deg)'); set(g,'opacity',clamp(1.5-a*.8).toFixed(3)); set(g,'zIndex',10-Math.round(a*2))});
+  f.forEach((g,i)=>{const d=i-o,a=Math.abs(d); set(g,'visibility',a>1.6?'hidden':'visible'); if(a>1.8) return; if(LITE){ set(g,'transform','translate(-50%,-50%) translateX('+(d*w*1.04).toFixed(1)+'px)'); set(g,'opacity','1'); return } set(g,'transform','translate(-50%,-50%) translate3d('+(d*w*.92).toFixed(1)+'px,0,'+(-Math.min(a,2)*240-(1-e)*400).toFixed(1)+'px) rotateY('+clamp(-d*38,-70,70).toFixed(2)+'deg)'); set(g,'opacity',clamp(1.5-a*.8).toFixed(3)); set(g,'zIndex',10-Math.round(a*2))});
   const k=Math.round(o); if(k!==shown){shown=k; cap.innerHTML=f[k].dataset.c+'<small>'+(f[k].dataset.s||'&nbsp;')+'</small>'}
 },false,()=>f.map((_,i)=>[i?.03+.92*(i-.1)/(n-1):0,i<n-1?.03+.92*(i+.1)/(n-1):1]));})();
 
@@ -994,6 +1013,7 @@ function updateSticky(){ const b=$('#sticky'); b.classList.toggle('hide',typing|
 new IntersectionObserver(es=>es.forEach(e=>{inForm=e.isIntersecting;updateSticky()}),{rootMargin:'0px 0px -15% 0px'}).observe($('.formwrap'));
 if(PHONE) for(const [n,v] of [['focusin',true],['focusout',false]]) $('#reg').addEventListener(n,e=>{if(e.target.matches('.inp')){typing=v;updateSticky()}});
 
+if(PHONE&&QL!=='0'){ let was=''; try{was=sessionStorage.getItem('lite')}catch(_){} if(QL==='1'||was==='1'||(navigator.deviceMemory&&navigator.deviceMemory<=2)) goLite() }
 measure(); new ResizeObserver(measure).observe(document.body); addEventListener('load',measure);
 requestAnimationFrame(frame); intro();
 
